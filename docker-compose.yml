@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  scylla:
+    image: scylladb/scylla:5.4
+    container_name: scylla
+    ports:
+      - "9042:9042"   # CQL
+      - "9180:9180"   # Prometheus metrics
+    command: --smp 2 --memory 2G --api-address 0.0.0.0
+    networks:
+      - scylla-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - scylla-net
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - scylla-net
+
+  dbgate:
+    image: dbgate/dbgate
+    container_name: dbgate
+    ports:
+      - "8080:3000"  # Expose DbGate on localhost:8080
+    volumes:
+      - ./connections.json:/root/.dbgate/connections.json:ro
+    networks:
+      - scylla-net
+
+volumes:
+  grafana-storage:
+
+networks:
+  scylla-net:
+    driver: bridge
+
